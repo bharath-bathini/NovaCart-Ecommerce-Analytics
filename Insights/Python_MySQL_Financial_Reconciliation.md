@@ -30,16 +30,45 @@ The complete 50,000-row MySQL reconciled export matches `Data/processed/orders_c
 | Product cost | ₹4,187,946,350.20 | ₹4,187,946,350.20 | ₹0.00 |
 | Profit | ₹598,903,173.30 | ₹598,903,173.30 | ₹0.00 |
 
-## Additional inconsistency found
-`Data/feature_engineered/orders_features.csv` contains 50,000 orders, but its financial totals differ from the cleaned dataset:
-- Discount amount: ₹845,514,056.96
-- Net revenue: ₹4,800,360,573.40
-- Profit: ₹598,903,202.11
+## Additional Feature-Engineered Dataset Verification
 
-The file's financial columns should be refreshed from `orders_cleaned.csv` by `order_id` so downstream EDA and reporting use one consistent source. Do not update dashboard or README KPI values based on the stale feature-engineered totals.
+The feature-engineered dataset, `Data/feature_engineered/orders_features.csv`, was separately compared against the cleaned source dataset, `Data/processed/orders_cleaned.csv`.
 
-## Conclusion
-The provided complete MySQL export reconciles exactly to the Python cleaned dataset. The earlier 4,132-order gap and the one-paisa discrepancies were artifacts of the incomplete export used in the earlier comparison. The feature-engineered dataset is separately stale and should be regenerated/refreshed from the cleaned dataset before final publication.
+Both datasets contain 50,000 orders with 50,000 unique order IDs. The comparison found no missing order IDs and no mismatches in the financial values checked.
+
+### Verification results
+
+| Validation | Result |
+|---|---:|
+| Cleaned dataset rows | 50,000 |
+| Feature-engineered dataset rows | 50,000 |
+| Unique order IDs in both datasets | 50,000 |
+| Missing order IDs | 0 |
+| Financial mismatches | 0 |
+| Other checked field mismatches | 0 |
+
+### Financial comparison
+
+| Metric | Cleaned dataset | Feature-engineered dataset | Difference |
+|---|---:|---:|---:|
+| Gross Sales | ₹5,645,874,630.36 | ₹5,645,874,630.36 | ₹0.00 |
+| Discount Amount | ₹845,514,085.77 | ₹845,514,085.77 | ₹0.00 |
+| Net Revenue | ₹4,800,360,544.59 | ₹4,800,360,544.59 | ₹0.00 |
+| Product Cost | ₹4,187,946,350.20 | ₹4,187,946,350.20 | ₹0.00 |
+| Shipping Cost | ₹13,511,021.09 | ₹13,511,021.09 | ₹0.00 |
+| Profit | ₹598,903,173.30 | ₹598,903,173.30 | ₹0.00 |
+
+Profit margin was also checked and found to be consistent. No meaningful financial discrepancies were identified.
+
+**Conclusion:** The feature-engineered dataset is synchronized with the cleaned dataset. No refresh or correction is required based on this verification.
+
+## Final Reconciliation Conclusion
+
+The complete MySQL export matches the Python cleaned dataset for the five financial columns compared in the original Python–MySQL reconciliation.
+
+The feature-engineered dataset has also been independently verified against the cleaned dataset. Both contain the same 50,000 orders, and all six financial totals shown above match exactly.
+
+The earlier feature-engineered discrepancy is not present in the files used for this latest verification. No financial dataset correction is currently required.
 
 ## Reproducibility
 Use the corrected `compare_python_mysql.py` included with this fix. Place the complete MySQL export at `Data/analysis_outputs/mysql_orders_reconciled.csv`, or pass its path using `--mysql`. The script checks duplicate IDs, coverage, row-level differences, and writes detailed and summary CSV reports.

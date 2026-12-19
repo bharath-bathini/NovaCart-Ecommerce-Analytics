@@ -1,20 +1,21 @@
-r"""Compare Python cleaned orders with a complete MySQL order export.
+r"""Compare the exact feature-engineered orders used by EDA with a complete MySQL order export.
 
 Run from the project root:
-    python. \Python\compare_python_mysql.py
+    python Python/compare_python_mysql.py
 Optional:
-    python. \Python\compare_python_mysql.py --mysql "path\to\mysql_orders_reconciled.csv"
+    python Python/compare_python_mysql.py --mysql "path\to\mysql_orders_reconciled.csv"
 """
 import argparse
 from pathlib import Path
 import pandas as pd
+import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-PYTHON_FILE = ROOT / "Data" / "processed" / "orders_cleaned.csv"
+PYTHON_FILE = ROOT / "Data" / "feature_engineered" / "orders_features.csv"
 DEFAULT_MYSQL_FILE = ROOT / "Data" / "analysis_outputs" / "mysql_orders_reconciled.csv"
 OUTPUT_FILE = ROOT / "Data" / "analysis_outputs" / "python_mysql_comparison.csv"
 FINANCIAL_COLUMNS = [
-    "gross_sales", "discount_amount", "net_revenue", "product_cost", "profit"
+    "gross_sales", "discount_amount", "net_revenue", "product_cost", "shipping_cost", "profit"
 ]
 REQUIRED_COLUMNS = ["order_id", *FINANCIAL_COLUMNS]
 
@@ -25,7 +26,7 @@ def main():
     args = parser.parse_args()
 
     if not PYTHON_FILE.exists():
-        raise FileNotFoundError(f"Python cleaned dataset not found: {PYTHON_FILE}")
+        raise FileNotFoundError(f"Python EDA input dataset not found: {PYTHON_FILE}")
     if not args.mysql.exists():
         raise FileNotFoundError(
             f"MySQL export not found: {args.mysql}\n"
@@ -43,15 +44,27 @@ def main():
         if missing:
             raise ValueError(f"{label} export is missing required columns: {missing}")
         df["order_id"] = df["order_id"].astype(str).str.strip()
+        if df["order_id"].eq("").any():
+            raise ValueError(f"{label} export contains blank order IDs.")
         if df["order_id"].duplicated().any():
             examples = df.loc[df["order_id"].duplicated(), "order_id"].head().tolist()
             raise ValueError(f"{label} export has duplicate order IDs, e.g. {examples}")
+
+        for column in FINANCIAL_COLUMNS:
+            df[column] = pd.to_numeric(df[column], errors="coerce")
+
+        financial_values = df[FINANCIAL_COLUMNS].to_numpy(dtype=float)
+        if not np.isfinite(financial_values).all():
+            raise ValueError(
+                f"{label} export contains missing, non-numeric, or infinite "
+                "financial values. Correct the source export before reconciliation."
+            )
 
     merged = py[REQUIRED_COLUMNS].merge(
         sql[REQUIRED_COLUMNS], on="order_id", how="outer",
         suffixes=("_python", "_mysql"), indicator=True, validate="one_to_one"
     )
-    print(f"Python rows: {len(py):,} | unique order IDs: {py.order_id.nunique():,}")
+    print(f"Python EDA rows: {len(py):,} | unique order IDs: {py.order_id.nunique():,}")
     print(f"MySQL rows:  {len(sql):,} | unique order IDs: {sql.order_id.nunique():,}")
     print("\nOrder matching:")
     print(merged["_merge"].value_counts().to_string())

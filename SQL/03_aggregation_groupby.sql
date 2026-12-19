@@ -67,27 +67,33 @@ GROUP BY payment_method
 HAVING SUM(quantity) > 20000
 ORDER BY total_quantity DESC;
 
--- 10. Classify customers by age
+-- 10. Classify customers using the same five age bands as Python EDA
 SELECT
     customer_id,
     customer_name,
     age,
     CASE
-        WHEN age < 25 THEN 'Young'
-        WHEN age BETWEEN 25 AND 40 THEN 'Adult'
-        ELSE 'Senior'
-    END AS age_category
+        WHEN age BETWEEN 18 AND 24 THEN '18-24'
+        WHEN age BETWEEN 25 AND 34 THEN '25-34'
+        WHEN age BETWEEN 35 AND 44 THEN '35-44'
+        WHEN age BETWEEN 45 AND 54 THEN '45-54'
+        WHEN age BETWEEN 55 AND 65 THEN '55-65'
+        ELSE 'Unknown'
+    END AS age_group
 FROM customers
 LIMIT 10;
 
--- 11. Count customers in each age category
+-- 11. Count customers in each age group
 SELECT
     CASE
-        WHEN age < 25 THEN 'Young'
-        WHEN age BETWEEN 25 AND 40 THEN 'Adult'
-        ELSE 'Senior'
-    END AS age_category,
+        WHEN age BETWEEN 18 AND 24 THEN '18-24'
+        WHEN age BETWEEN 25 AND 34 THEN '25-34'
+        WHEN age BETWEEN 35 AND 44 THEN '35-44'
+        WHEN age BETWEEN 45 AND 54 THEN '45-54'
+        WHEN age BETWEEN 55 AND 65 THEN '55-65'
+        ELSE 'Unknown'
+    END AS age_group,
     COUNT(*) AS customer_count
 FROM customers
-GROUP BY age_category
-ORDER BY customer_count DESC;
+GROUP BY age_group
+ORDER BY MIN(age);

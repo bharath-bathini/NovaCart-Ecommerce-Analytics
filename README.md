@@ -29,7 +29,19 @@ The project follows an end-to-end analytics workflow:
 | Average order value | ₹96,007.21 |
 | Return rate | 8.00% |
 
-The financial KPIs were verified using Python, and the Python-to-MySQL reconciliation confirmed that all 50,000 order IDs and the five compared financial metrics matched exactly.
+The financial KPIs were verified using Python. The Python-to-MySQL reconciliation confirmed that all 50,000 order IDs and the five financial metrics compared in that reconciliation matched exactly. The feature-engineered dataset was also independently checked against the cleaned dataset: all 50,000 order IDs matched, and the six financial totals (gross sales, discount amount, net revenue, product cost, shipping cost, and profit) showed no differences.
+
+### Financial Methodology and Interpretation
+
+- **Net revenue** = gross sales − discount amount.
+- **Profit** = net revenue − product cost − shipping cost.
+- **Average order value** = net revenue ÷ total orders.
+- **Profit margin** = total profit ÷ total net revenue × 100.
+- **Return rate** = returned orders ÷ total orders × 100.
+- The financial calculations include all orders, including orders with a `Cancelled` status.
+- Return/refund amounts are not deducted from net revenue or profit; returns are analyzed separately.
+
+These are modeled order-level financial metrics for the synthetic dataset. They should not be interpreted as realized revenue or profit after cancellation adjustments and refunds.
 
 ## Key Business Findings
 

@@ -263,26 +263,3 @@ print("Orders before customer signup:",
 print("Orders on/after customer signup:",
       (~orders_before_signup).sum())
 
-# Check whether customers placed orders before signing up
-
-order_customer_check = orders.merge(
-    customers[["customer_id", "signup_date"]],
-    on="customer_id",
-    how="left"
-)
-
-orders_before_signup = (
-    order_customer_check["order_date"] <
-    order_customer_check["signup_date"]
-)
-
-print("\nCustomer Signup Validation")
-print("-------------------------")
-
-print("Orders before customer signup:",
-      orders_before_signup.sum())
-
-print("Orders on/after customer signup:",
-      (~orders_before_signup).sum())
-
-orders = []

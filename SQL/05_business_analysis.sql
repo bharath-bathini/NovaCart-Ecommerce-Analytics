@@ -85,15 +85,23 @@ GROUP BY c.customer_id, c.customer_name, c.region
 ORDER BY total_revenue DESC
 LIMIT 10;
 
--- 8. Count repeat customers
-SELECT
-    COUNT(*) AS repeat_customers
-FROM (
-    SELECT customer_id
+-- 8. Purchasing customers, repeat customers and repeat-customer rate
+-- The rate denominator is purchasing customers, matching Python EDA.
+WITH customer_order_counts AS (
+    SELECT
+        customer_id,
+        COUNT(DISTINCT order_id) AS order_count
     FROM orders
     GROUP BY customer_id
-    HAVING COUNT(DISTINCT order_id) > 1
-) AS repeat_customer_list;
+)
+SELECT
+    COUNT(*) AS purchasing_customers,
+    SUM(order_count > 1) AS repeat_customers,
+    ROUND(
+        100.0 * SUM(order_count > 1) / NULLIF(COUNT(*), 0),
+        2
+    ) AS repeat_customer_rate_percent
+FROM customer_order_counts;
 
 -- 9. Top 10 products by total profit
 SELECT

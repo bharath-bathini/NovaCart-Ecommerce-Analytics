@@ -994,9 +994,8 @@ print(
 
 discount_loss_rate = orders.groupby(
     "discount_category"
-).apply(
-    lambda x: (x["profit"] < 0).mean() * 100,
-    include_groups=False
+)["profit"].apply(
+    lambda x: (x < 0).mean() * 100
 ).sort_values(
     ascending=False
 )
@@ -1131,8 +1130,10 @@ repeat_customers = (
 
 repeat_customer_rate = (
     repeat_customers
-    / customers["customer_id"].nunique()
+    / purchasing_customers
     * 100
+    if purchasing_customers > 0
+    else 0
 )
 
 print("\n17. REPEAT CUSTOMERS")
@@ -1235,23 +1236,27 @@ print("SAVING STATISTICAL ANALYSIS OUTPUTS")
 print("=" * 70)
 
 # 1. Descriptive statistics
-statistics_summary.to_csv(
-    f"{output_folder}/descriptive_statistics.csv"
+statistics_summary.rename_axis("Metric").reset_index().to_csv(
+    f"{output_folder}/descriptive_statistics.csv",
+    index=False
 )
 
 # 2. Mean vs Median
-mean_median.to_csv(
-    f"{output_folder}/mean_median_comparison.csv"
+mean_median.rename_axis("Metric").reset_index().to_csv(
+    f"{output_folder}/mean_median_comparison.csv",
+    index=False
 )
 
 # 3. Variability summary
-variability_summary.to_csv(
-    f"{output_folder}/variability_summary.csv"
+variability_summary.rename_axis("Metric").reset_index().to_csv(
+    f"{output_folder}/variability_summary.csv",
+    index=False
 )
 
 # 4. Correlation matrix
-correlation_matrix.to_csv(
-    f"{output_folder}/correlation_matrix.csv"
+correlation_matrix.rename_axis("Metric").reset_index().to_csv(
+    f"{output_folder}/correlation_matrix.csv",
+    index=False
 )
 
 # 5. Category analysis
@@ -1268,8 +1273,9 @@ category_analysis["Profit_Margin"] = (
     * 100
 )
 
-category_analysis.to_csv(
-    f"{output_folder}/category_analysis.csv"
+category_analysis.rename_axis("Category").reset_index().to_csv(
+    f"{output_folder}/category_analysis.csv",
+    index=False
 )
 
 # 6. Region analysis
@@ -1286,15 +1292,17 @@ region_analysis["Profit_Margin"] = (
     * 100
 )
 
-region_analysis.to_csv(
-    f"{output_folder}/region_analysis.csv"
+region_analysis.rename_axis("Region").reset_index().to_csv(
+    f"{output_folder}/region_analysis.csv",
+    index=False
 )
 
 # 7. Age group analysis
 age_group_analysis = orders_with_customer.groupby("age_group").agg(
     Orders=("order_id", "count"),
     Revenue=("net_revenue", "sum"),
-    Profit=("profit", "sum")
+    Profit=("profit", "sum"),
+    Average_Profit=("profit", "mean")
 )
 
 age_group_analysis["Profit_Margin"] = (
@@ -1303,8 +1311,9 @@ age_group_analysis["Profit_Margin"] = (
     * 100
 )
 
-age_group_analysis.to_csv(
-    f"{output_folder}/age_group_analysis.csv"
+age_group_analysis.rename_axis("Age_Group").reset_index().to_csv(
+    f"{output_folder}/age_group_analysis.csv",
+    index=False
 )
 
 # 8. Loss analysis
@@ -1331,8 +1340,9 @@ loss_analysis.to_csv(
 )
 
 # 9. Discount analysis
-discount_analysis.to_csv(
-    f"{output_folder}/discount_analysis.csv"
+discount_analysis.rename_axis("Discount_Category").reset_index().to_csv(
+    f"{output_folder}/discount_analysis.csv",
+    index=False
 )
 
 # 10. Return analysis
@@ -1343,8 +1353,9 @@ return_analysis = orders_with_customer.groupby("is_returned").agg(
     Average_Profit=("profit", "mean")
 )
 
-return_analysis.to_csv(
-    f"{output_folder}/return_analysis.csv"
+return_analysis.rename_axis("Is_Returned").reset_index().to_csv(
+    f"{output_folder}/return_analysis.csv",
+    index=False
 )
 
 print("\nAll analysis outputs saved successfully!")
